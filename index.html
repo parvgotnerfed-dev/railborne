@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>Railborne • Western Coast Railway</title>
-<link rel="icon" href="data:,"><link rel="stylesheet" href="style.css"></head>
+<link rel="icon" href="data:,"><link rel="stylesheet" href="style.css?v=3"></head>
 <body>
 <canvas id="world"></canvas>
 <div id="rain" hidden></div>
@@ -17,7 +17,7 @@
 <footer><div class="row"><label>SELECT TRAIN <em id="index"></em></label><div class="grow"></div><button id="prev" aria-label="Previous train">‹</button><button id="next" aria-label="Next train">›</button></div><div id="fleet"></div></footer>
 </section>
 <section id="hud" hidden>
-<div id="cab" hidden><div id="visor"></div><div id="wiper"></div><div id="console"></div></div>
+<div id="cab" hidden><div id="visor"></div><div id="wiper"></div><div id="console"><canvas id="instruments" width="1200" height="390"></canvas></div></div>
 <div id="topbar"><div id="nextbox" class="glass"><small id="route"></small><div class="row"><b id="stop"></b><em id="dist"></em></div><div id="line"><div id="progress"></div></div></div>
 <div class="grow"></div><div class="row"><button id="view">Chase</button><button id="sound">Sound on</button><button id="pause">Ⅱ</button></div></div>
 <div id="peer"></div>
@@ -32,4 +32,4 @@
 <dialog id="modal"><button id="close" aria-label="Close">×</button><div id="content"></div></dialog>
 <div id="loading"><strong>RAILBORNE</strong><p id="loadmsg">Preparing the line…</p></div>
 <script>window.onerror=(m,f,l)=>{document.getElementById('loadmsg').textContent=m+' · '+l}</script>
-<script src="mqtt.min.js" defer></script><script src="peerjs.min.js" defer></script><script type="module" src="game.js?v=2"></script></body></html>
+<script src="mqtt.min.js" defer></script><script src="peerjs.min.js" defer></script><script type="module" src="game.js?v=3"></script></body></html>

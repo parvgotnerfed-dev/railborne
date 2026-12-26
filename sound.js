@@ -36,17 +36,17 @@ function ping(hz,vol,duration,delay=0){
 export function doorsSound(close){if(!ctx)return;burst(3100,.33,1.6);burst(240,.57,.3,.68);if(close)for(let i=0;i<3;i++)ping(892,.082,.28,.28*i)}
 export function honk(f,far=false){if(!ctx)return
  let rate=[1.32,1.14,.98,.77,1.22,.84,1.26,.72][f.id]
- if(bank[2])play(bank[2],far?.23:.72,rate,false,lp,.23)
+ if(bank[2])play(bank[2],far?.39:1.22,rate,false,lp,.23)
  else for(let hz of [273,353,441])ping(hz*rate,.18,2)
 }
 export function mix(st,f,cab,rain,tunnel,passing){
  if(!ctx)return
  let v=st.v,p=clamp(st.thrust),b=clamp(-st.thrust),d=f.engine==='Diesel',x=clamp(v/28)
  fade(lp.frequency,cab?3450:14500);fade(echo.gain,tunnel?.56:.07)
- for(let [k,vol] of Object.entries({0:.93*Math.sqrt(x),1:d?.5+p*.57:0,wind:.012+clamp(v/80)*.24,rain:rain?.069:0,rush:passing*.82,brake:b*clamp(v/6)*.12})){
+ for(let [k,vol] of Object.entries({0:2.52*Math.sqrt(x),1:d?1.23+p*1.12:0,wind:.008+clamp(v/80)*.19,rain:rain?.069:0,rush:passing*.82,brake:b*clamp(v/6)*.12})){
  let l=loops[k];if(!l)continue;fade(l.g.gain,vol);if(k==='0'||k==='1')fade(l.n.playbackRate,k==='0'?clamp(.34+v/36,.34,1.87):.73+.41*p,.18)}
- let motor=(.011+.065*p)*(d?.24:1),squeal=clamp(1-v/16)*clamp(v/2)*b
- notes.forEach(({n,g},i)=>{fade(g.gain,[.043,motor,motor*.47,motor*.26,squeal*.032,squeal*.021][i]);fade(n.frequency,[48+9*p,74+v*4.8,148+v*9.6,303+v*11.2,1490+v*12,2110-v*14][i])})
+ let motor=(.007+.031*p)*(d?.24:1),squeal=clamp(1-v/16)*clamp(v/2)*b
+ notes.forEach(({n,g},i)=>{fade(g.gain,[.027,motor,motor*.47,motor*.26,squeal*.032,squeal*.021][i]);fade(n.frequency,[48+9*p,74+v*4.8,148+v*9.6,303+v*11.2,1490+v*12,2110-v*14][i])})
  if(st.s<railTime-28)railTime=st.s
  if(st.s>=railTime&&v>1){railTime=st.s+18;for(let t of [0,2.28/v]){burst(208,.47*x,.21,t);burst(1740,.19*x,.088,t);ping(79,.098*x,.18,t)}}
  if(braking&&b<.15)burst(2370,.23,.92)

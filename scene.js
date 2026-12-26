@@ -298,7 +298,12 @@ function segment(id){
  if(roof&&r()<.82){
  let X=x+(r()<.5?-1:1)*(1+r()*.51),S=s+r()*5
  for(let t of [-1,1])block(0x253544,S,X+t*.097,1.53,.14,.84,.18)
- block([0x9d4027,0x4d6771,0xe7dac8,0x215582,0xd8923a][Math.floor(r()*5)],S,X,2.22,.42,.69,.27)
+ let shirt=[0x9d4027,0x4d6771,0xe7dac8,0x215582,0xd8923a][Math.floor(r()*5)]
+ B.add(ball,shirt,...at(S,X,2.22).toArray(),.47,.81,.32)
+ for(let t of [-1,1]){beam(shirt,S,X+.172*t,2.45,S+.033,X+t*.267,2.18,.117)
+ beam(0x99614a,S+.033,X+t*.267,2.18,S+.061,X+t*.239,1.94,.097)
+ block(0x141821,S+.045,X+.097*t,1.185,.152,.105,.268)}
+ block(0x975f40,S,X,2.579,.149,.135,.14)
  B.add(ball,0x89553e,...at(S,X,2.727).toArray(),.29,.36,.32);B.add(ball,0x272021,...at(S,X,2.827).toArray(),.32,.216,.35)}
  }}
  if(a===stops[station]-200){block(0x688097,a+70,0,9.15,36,.6,4);for(let i=-17;i<=17;i++)block(steel,a+70,i,10.42,.11,2.1,3.9)
@@ -403,7 +408,7 @@ export function render(state,other,mode,t){
  eye=at(base-length*cos(angle),lane-Math.sign(lane)*length*sin(angle),clamp((drone?18:front?4.9:6.3)+tilt*length,1.6,underground(s)?7.52:75)+bob)
  focus=at(base+(front?-2:drone?0:16),lane,front?2:1.58)
  }
- cam.position.copy(eye);cam.lookAt(focus);cam.fov=fov;cam.updateProjectionMatrix()
+ cam.position.copy(eye);cam.lookAt(focus);cam.fov=clamp(fov,21,101);cam.updateProjectionMatrix()
  sky.position.copy(cam.position);sun.target.position.copy(at(s-4,0,0));sun.position.copy(sun.target.position).add(V(-55,weather===1?82:39,-45))
  renderer.render(scene,cam);return nearby
 }

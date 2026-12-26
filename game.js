@@ -1,7 +1,7 @@
-import {fleet,stops,names,render,select,climate,views,underground,lighter} from './scene.js?v=2'
-import {room} from './net.js'
+import {fleet,stops,names,render,select,climate,views,underground,lighter} from './scene.js?v=3'
+import {room} from './net.js?v=3'
 import {create,step,doors,driving} from './physics.js'
-import * as audio from './sound.js'
+import * as audio from './sound.js?v=3'
 const $=id=>document.getElementById(id),click=(id,fn)=>$(id).onclick=fn,txt=(id,t)=>{if($(id).textContent!==String(t))$(id).textContent=t}
 let id=0,f=fleet[0],st,weather=0,mode=0,net,remote,partner,host=false,paused=false,finished=false,lastHorn=-10,lastAuto=false
 const weatherNames=['Golden hour','Clear day','Monsoon','Blue hour'],modal=$('modal'),pad=x=>('0'+Math.floor(x)).slice(-2)
@@ -96,8 +96,41 @@ addEventListener('keydown',e=>{
  let cmd={w:()=>change(st.lever+1),s:()=>change(st.lever-1),x:()=>change(0),' ':()=>change(-8),a:toggle,h:horn,c:camera,d:()=>doors(st,f,stops),escape:pause,p:pause}[k]
  if(cmd){e.preventDefault();if(!e.repeat||k==='w'||k==='s')cmd()}
 })
+function instruments(speed,limit,d){
+ const g=$('instruments').getContext('2d'),p=Math.PI
+ function circle(x,y,r,color){g.beginPath();g.arc(x,y,r,0,2*p);g.fillStyle=color;g.fill()}
+ function line(x,y,X,Y,c,w){g.beginPath();g.moveTo(x,y);g.lineTo(X,Y);g.strokeStyle=c;g.lineWidth=w;g.stroke()}
+ function label(text,x,y,c,size){g.fillStyle=c;g.font='bold '+size+'px monospace';g.textAlign='center';g.fillText(text,x,y)}
+ function gauge(x,val,max,steps,caption,reading){
+ let y=195
+ for(let [r,c] of [[184,'#11151a'],[180,'#65727a'],[174,'#313841'],[168,'#0b1115']])circle(x,y,r,c)
+ let a=t=>(.75+t*1.5)*p
+ for(let i=0;i<=steps*4;i++){
+ let angle=a(i/steps/4),u=Math.cos(angle),v=Math.sin(angle),major=i%4===0,w=major?131:143
+ line(x+u*154,y+v*154,x+u*w,y+v*w,i>steps*3.5?'#ff643e':'#d3e7e4',major?5:2)
+ if(major)label(Math.round(max*i/(steps*4)),x+u*113,y+v*113+7,'#d4efeb',21)}
+ label(caption,x,y+64,'#9badbc',19)
+ label(reading,x,y+111,'#e6fcff',38)
+ let angle=a(val/max)
+ line(x-27*Math.cos(angle),y-27*Math.sin(angle),x+137*Math.cos(angle),y+137*Math.sin(angle),'#ff603d',7)
+ circle(x,y,19,'#4b555d');circle(x,y,13,'#11171e')
+ }
+ g.clearRect(0,0,1200,390)
+ for(let x of [25,1175])for(let y of [25,365]){circle(x,y,9,'#657079');line(x-6,y+5,x+6,y-5,'#171c24',3)}
+ const scale=Math.ceil((f.max+20)/40)*40,bar=5+Math.min(0,st.thrust)*3.4
+ gauge(203,speed,scale,scale/40,'km/h',Math.round(speed))
+ gauge(997,bar,8,8,'BP  /  bar',bar.toFixed(1))
+ g.fillStyle='#030a0e';g.fillRect(412,38,376,314)
+ g.fillStyle='#112a38';g.fillRect(424,50,352,290)
+ label(f.a.toUpperCase()+'  /  '+f.b.toUpperCase(),600,90,'#bcddea',23)
+ label((st.auto?'ATO':'MAN')+'    '+(st.door?'OPEN':'LOCK')+'   '+limit+' km/h',600,134,'#7ee9ca',21)
+ label(Math.round(d)+' m',600,210,'#ffe199',59)
+ label('STOP DISTANCE',600,243,'#a3c5d6',19)
+ for(let i=0;i<16;i++){g.fillStyle=i<8?(i>=8+st.lever?'#ff7a55':'#294451'):(i<8+st.lever?'#6ceccc':'#294451');g.fillRect(451+i*19,271,14,39)}
+}
 function paint(){
  let {distance:d,limit,brakeAt}=driving(st,f,stops,weather===2),v=st.v*3.6
+ if(mode===1&&innerWidth>910)instruments(v,limit,d)
  txt('speed',Math.round(v));$('speed').style.color=v>limit+3?'#ff625c':'white'
  txt('limit',limit);txt('stop',names[st.next]);txt('dist',d>999?(d/1000).toFixed(2)+' km':Math.round(d)+' m')
  txt('route',(st.next)+' / 6   •   '+(f.freight?'FREIGHT STOP':'NEXT STOP'))
@@ -115,7 +148,7 @@ function paint(){
 }
 let last=performance.now(),frames=0,slow=0
 function frame(now){
- let elapsed=(now-last)*.001,dt=Math.min(.45,elapsed);last=now
+ let elapsed=(now-last)*.001,dt=Math.min(1,elapsed);last=now
  if(!paused&&!finished){
  if(st){
  while(dt>0){let h=Math.min(dt,1/50);step(st,f,stops,weather===2,h);dt-=h}

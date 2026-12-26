@@ -32,7 +32,7 @@ export function room(code,host,id,weather,update){
  }else if(!remote)remote={id:m.id,s:0,v:0,open:0,score:0,time:0,horn:0,at:now}
  status()
  }
- try{bc=new BroadcastChannel(key);bc.onmessage=e=>receive(e.data,'Local')}catch{}
+ if(!new URLSearchParams(location.search).has("online"))try{bc=new BroadcastChannel(key);bc.onmessage=e=>receive(e.data,'Local')}catch{}
  function bind(c){
  c.on('error',()=>{});c.on('open',()=>{if(closed||con?.open){c.close();return}con=c;send('hello')})
  c.on('data',m=>{if(c===con)receive(m,'Direct')});c.on('close',()=>{if(c===con)con=null})

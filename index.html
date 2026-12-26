@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Railborne • Western Coast Railway</title>
+<link rel="icon" href="data:,"><link rel="stylesheet" href="style.css"></head>
+<body>
+<canvas id="world"></canvas>
+<div id="rain" hidden></div>
+<section id="home">
+<header><strong><svg viewBox="0 0 55 36"><path d="M1 3H33Q48 3 53 20H17L13 15H43L38 11H9ZM19 24H54L50 30H24Z"/></svg>RAILBORNE</strong><div class="row"><button id="weather">Golden hour</button><button id="guide">How to drive</button></div></header>
+<main>
+<div class="tag"><i></i> WESTERN COAST LINE</div>
+<h1 id="title"></h1>
+<p id="desc"></p>
+<div class="spec"><div><b id="max"></b> km/h<small>TOP SPEED</small></div><div><b id="cars"></b><small>VEHICLES</small></div><div><b id="mass"></b> t<small>MASS</small></div></div>
+<div class="row"><button class="red" id="solo">Drive solo <span>→</span></button><button id="multi">Multiplayer</button></div>
+</main>
+<footer><div class="row"><label>SELECT TRAIN <em id="index"></em></label><div class="grow"></div><button id="prev" aria-label="Previous train">‹</button><button id="next" aria-label="Next train">›</button></div><div id="fleet"></div></footer>
+</section>
+<section id="hud" hidden>
+<div id="cab" hidden><div id="visor"></div><div id="wiper"></div><div id="console"></div></div>
+<div id="topbar"><div id="nextbox" class="glass"><small id="route"></small><div class="row"><b id="stop"></b><em id="dist"></em></div><div id="line"><div id="progress"></div></div></div>
+<div class="grow"></div><div class="row"><button id="view">Chase</button><button id="sound">Sound on</button><button id="pause">Ⅱ</button></div></div>
+<div id="peer"></div>
+<div id="hint"></div>
+<div id="dash"><div class="glass dial"><div id="limit"></div><b id="speed">0</b> km/h<small id="score"></small></div>
+<div class="stack"><button id="assist">Auto drive</button><button id="horn">Horn</button><button id="doors">Doors</button></div>
+<div class="grow"></div>
+<div class="glass control"><div class="row"><button id="lower">−</button><div id="power"></div><button id="raise">+</button></div>
+<input aria-label="Brake and power" id="lever" type="range" min="-8" max="8" step="1" value="0">
+<div class="row"><button id="brake">Brake</button><button id="neutral">Coast</button><button id="go">Power</button></div></div></div>
+</section>
+<dialog id="modal"><button id="close" aria-label="Close">×</button><div id="content"></div></dialog>
+<div id="loading"><strong>RAILBORNE</strong><p id="loadmsg">Preparing the line…</p></div>
+<script>window.onerror=(m,f,l)=>{document.getElementById('loadmsg').textContent=m+' · '+l}</script>
+<script src="mqtt.min.js" defer></script><script src="peerjs.min.js" defer></script><script type="module" src="game.js"></script></body></html>

@@ -2,7 +2,7 @@
 
 [Drive the Western Coast line](https://parvgotnerfed-dev.github.io/railborne/)
 
-A fictional 18.3 km coastal railway with eight playable trains, a six-stop service, and two parallel player tracks. Choose weather by clicking the sky preset on the depot screen. The scenery, train specifications and schedules are designed for play. Sounds combine generated effects with live synthesis.
+A fictional 18.3 km coastal railway with eight playable trains, a six-stop service, and two parallel player tracks. Click All stops to change to a nonstop service with a longer high-speed section. Each player can pick their own stopping pattern. Choose weather by clicking the sky preset on the depot screen. The scenery, train specifications and schedules are designed for play. Sounds combine generated effects with live synthesis.
 
 ## Driving
 

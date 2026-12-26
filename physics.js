@@ -1,10 +1,10 @@
 export function create(lane){return {s:0,v:0,time:0,thrust:0,lever:0,next:1,score:0,open:0,door:false,wait:0,count:0,auto:false,lane,horn:0,finished:false,penalty:0,flash:'',until:0,served:false}}
 export function tell(st,text){st.flash=text;st.until=st.time+3}
-export function limitAt(s,f){return Math.min(f.max,s<480?100:s<4100?155:s<6400?200:s<7260?140:s<11600?320:s<12700?160:s<16050?180:250)}
+export function limitAt(s,f,through=false){return Math.min(f.max,through?(s<480?100:s<1800?170:s<16200?320:190):s<480?100:s<4100?155:s<6400?200:s<7260?140:s<11600?320:s<12700?160:s<16050?180:250)}
 export function driving(st,f,stops,wet){
- let distance=stops[st.next]-st.s,limit=limitAt(st.s,f),br=f.br*(wet?.84:1)
+ let distance=stops[st.next]-st.s,limit=limitAt(st.s,f,st.through),br=f.br*(wet?.84:1)
  let safe=Math.min(f.max,limit)/3.6
- for(let point of [6400,11600])if(point>st.s)safe=Math.min(safe,Math.sqrt((limitAt(point,f)/3.6)**2+1.12*br*(point-st.s)))
+ for(let point of st.through?[16200]:[6400,11600])if(point>st.s)safe=Math.min(safe,Math.sqrt((limitAt(point,f,st.through)/3.6)**2+1.12*br*(point-st.s)))
  let stop=Math.sqrt(Math.max(0,1.19*br*distance))
  return {distance,limit,br,safe,stop,brakeAt:st.v**2/(1.19*br)+st.v*1.55}
 }
@@ -34,7 +34,7 @@ export function step(st,f,stops,wet,dt){
  let target=st.lever/8
  if(st.auto){
  if(d<1.25&&v<.18){doors(st,f,stops);return}
- let aim=Math.min(safe-.38,stop)
+ let aim=Math.min(safe-(safe>=f.max/3.6?0:.38),stop)
  let desired=(aim-v)*1.52+drag
  if(stop<=safe&&v>1)desired-=.59*br
  target=Math.min(1,Math.max(-1,desired/(desired>0?traction:br)))

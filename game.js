@@ -1,8 +1,9 @@
 import {fleet,stops,names,render,select,climate,views,underground,lighter} from './scene.js?v=3'
 import {room} from './net.js?v=3'
-import {create,step,doors,driving} from './physics.js'
+import {create,step,doors,driving} from './physics.js?v=4'
 import * as audio from './sound.js?v=3'
 const $=id=>document.getElementById(id),click=(id,fn)=>$(id).onclick=fn,txt=(id,t)=>{if($(id).textContent!==String(t))$(id).textContent=t}
+let through=false,route=stops,stations=names
 let id=0,f=fleet[0],st,weather=0,mode=0,net,remote,partner,host=false,paused=false,finished=false,lastHorn=-10,lastAuto=false
 const weatherNames=['Golden hour','Clear day','Monsoon','Blue hour'],modal=$('modal'),pad=x=>('0'+Math.floor(x)).slice(-2)
 function icon(f){
@@ -19,21 +20,22 @@ fleet.forEach((f,i)=>{let b=document.createElement('button');b.innerHTML=icon(f)
 function choose(n){
  id=(n+fleet.length)%fleet.length;f=fleet[id];select(id)
  $('title').innerHTML=f.a+' <br>'+f.b
- txt('desc',f.type+'  ·  '+f.engine);txt('max',f.max);txt('mass',f.m.toLocaleString());txt('cars',f.n);txt('index','0'+(id+1)+' / 08')
+ txt('desc',f.type+'  ·  '+f.engine+(through?'  ·  Nonstop to Mandovi':''));txt('max',f.max);txt('mass',f.m.toLocaleString());txt('cars',f.n);txt('index','0'+(id+1)+' / 08')
  Array.from($('fleet').children).forEach((b,i)=>b.classList.toggle('on',i===id))
  $('fleet').children[id].scrollIntoView({block:'nearest',inline:'nearest',behavior:'smooth'})
 }
 click('next',()=>choose(id+1));click('prev',()=>choose(id-1))
 function setWeather(i){weather=i;climate(i);txt('weather',weatherNames[i]);$('rain').hidden=i!==2}
+click('service',()=>{through=!through;txt('service',through?'Nonstop':'All stops');route=through?[0,stops.at(-1)]:stops;stations=through?[names[0],names.at(-1)]:names;choose(id)})
 click('weather',()=>setWeather((weather+1)%4))
 function dialog(title,body){$('content').innerHTML='<h2>'+title+'</h2>'+body;if(!modal.open)modal.showModal()}
 function dismiss(){if(!st){net?.close();net=remote=partner=null;audio.silence()}if(finished){home();return}paused=false;modal.close()}
 click('close',dismiss);modal.oncancel=e=>{e.preventDefault();dismiss()}
-function how(){dialog('Driving the coast',`<p><b>Sagar Central → Mandovi Jn</b><br>18.3 km · Six stops · 13–24 minutes</p><p>Use <b>W / S</b> or the slider for power and brake. <b>X</b> coasts. <b>Space</b> applies full brake. Watch the speed limit and the braking distance.</p><p>Stop within <b>25 m</b> of each marker. Press <b>D</b> to open doors or handle freight. After the countdown press D again to depart. A perfect stop earns 1,000 points. Misses cost 250 and speeding costs 4 per second.</p><p><b>C</b> switches camera. Drag to look around, scroll to zoom and double-click to reset. <b>H</b> sounds the horn. <b>A</b> toggles automatic driving.</p><button id="ok" class="red">Got it</button>`);click('ok',dismiss)}
+function how(){dialog('Driving the coast',`<p><b>Sagar Central → Mandovi Jn</b><br>18.3 km · Six stops · 13–24 minutes. Click All stops on the train selector to switch to a nonstop run.</p><p>Use <b>W / S</b> or the slider for power and brake. <b>X</b> coasts. <b>Space</b> applies full brake. Watch the speed limit and the braking distance.</p><p>Stop within <b>25 m</b> of each marker. Press <b>D</b> to open doors or handle freight. After the countdown press D again to depart. A perfect stop earns 1,000 points. Misses cost 250 and speeding costs 4 per second.</p><p><b>C</b> switches camera. Drag to look around, scroll to zoom and double-click to reset. <b>H</b> sounds the horn. <b>A</b> toggles automatic driving.</p><button id="ok" class="red">Got it</button>`);click('ok',dismiss)}
 click('guide',how)
 function begin(multiplayer=false){
  audio.startSound();modal.close();$('home').hidden=true;$('hud').hidden=false;st=create(multiplayer&&!host?4.45:-4.45)
- lastHorn=-10;mode=0;paused=false;finished=false;lastAuto=false;partner=null;txt('peer','');paint()
+ st.through=through;lastHorn=-10;mode=0;paused=false;finished=false;lastAuto=false;partner=null;txt('peer','');paint()
 }
 function home(){st=null;paused=false;finished=false;net?.close();net=partner=remote=null;modal.close();audio.silence();$('home').hidden=false;$('hud').hidden=true;history.replaceState(null,'',location.pathname)}
 click('solo',()=>begin())
@@ -69,16 +71,16 @@ function pause(){
  if(modal.open){dismiss();return}
  if(!st||finished)return
  paused=!net;if(paused)audio.silence()
- dialog(paused?'Service paused':'Service running','<p>'+names[st.next-1]+' → '+names[st.next]+'<br>'+Math.round(st.score)+' points · '+st.count+' stops</p><p>'+(net?'Both trains keep moving while this menu is open.':'W / S power and brake · X coast · Space full brake · D doors · H horn · A auto · C camera')+'</p><div class="row"><button class="red" id="resume">Resume</button><button id="exit">Leave service</button></div>')
+ dialog(paused?'Service paused':'Service running','<p>'+stations[st.next-1]+' → '+stations[st.next]+'<br>'+Math.round(st.score)+' points · '+st.count+' stops</p><p>'+(net?'Both trains keep moving while this menu is open.':'W / S power and brake · X coast · Space full brake · D doors · H horn · A auto · C camera')+'</p><div class="row"><button class="red" id="resume">Resume</button><button id="exit">Leave service</button></div>')
  click('resume',dismiss);click('exit',home)
 }
 modal.addEventListener('close',()=>{if(st&&!finished&&!paused)audio.startSound()})
 click('pause',pause)
 function finish(){
  finished=true;audio.silence()
- const key='railborne.best.'+id,pts=Math.round(st.score);let best=pts
+ const key='railborne.best.'+id+(through?'.nonstop':''),pts=Math.round(st.score);let best=pts
  try{best=Math.max(pts,Number(localStorage.getItem(key)||0));localStorage.setItem(key,best)}catch{}
- dialog('End of the line','<small>MANDOVI JN</small><h1>'+pts+'</h1><p>points · Best with this train '+best+'</p><p>'+st.count+' / 6 stops served · '+pad(st.time/60)+':'+pad(st.time%60)+'<br>Speeding penalty '+Math.round(st.penalty)+' points</p><button id="again" class="red">Return to depot</button>')
+ dialog('End of the line','<small>MANDOVI JN</small><h1>'+pts+'</h1><p>points · Best with this train '+best+'</p><p>'+st.count+' / '+(route.length-1)+' stops served · '+pad(st.time/60)+':'+pad(st.time%60)+'<br>Speeding penalty '+Math.round(st.penalty)+' points</p><button id="again" class="red">Return to depot</button>')
  click('again',home)
 }
 function change(n){if(st&&!st.door){st.auto=false;st.lever=Math.max(-8,Math.min(8,n))}}
@@ -86,14 +88,14 @@ function toggle(){st.auto=!st.auto;if(!st.auto)st.lever=0}
 function horn(){if(st.time-lastHorn>1.75){lastHorn=st.time;st.horn++;audio.honk(f)}}
 function camera(){mode=(mode+1)%views.length}
 click('view',camera);click('sound',()=>txt('sound',audio.mute()?'Muted':'Sound on'))
-click('assist',toggle);click('horn',horn);click('doors',()=>doors(st,f,stops))
+click('assist',toggle);click('horn',horn);click('doors',()=>doors(st,f,route))
 click('raise',()=>change(st.lever+1));click('lower',()=>change(st.lever-1));click('neutral',()=>change(0));click('go',()=>change(8));click('brake',()=>change(-8))
 $('lever').oninput=e=>change(+e.target.value)
 addEventListener('keydown',e=>{
  if(modal.open)return
  let k=e.key.toLowerCase()
  if(!st){if(k==='arrowleft'||k==='arrowright')choose(id+(k==='arrowleft'?-1:1));return}
- let cmd={w:()=>change(st.lever+1),s:()=>change(st.lever-1),x:()=>change(0),' ':()=>change(-8),a:toggle,h:horn,c:camera,d:()=>doors(st,f,stops),escape:pause,p:pause}[k]
+ let cmd={w:()=>change(st.lever+1),s:()=>change(st.lever-1),x:()=>change(0),' ':()=>change(-8),a:toggle,h:horn,c:camera,d:()=>doors(st,f,route),escape:pause,p:pause}[k]
  if(cmd){e.preventDefault();if(!e.repeat||k==='w'||k==='s')cmd()}
 })
 function instruments(speed,limit,d){
@@ -129,12 +131,12 @@ function instruments(speed,limit,d){
  for(let i=0;i<16;i++){g.fillStyle=i<8?(i>=8+st.lever?'#ff7a55':'#294451'):(i<8+st.lever?'#6ceccc':'#294451');g.fillRect(451+i*19,271,14,39)}
 }
 function paint(){
- let {distance:d,limit,brakeAt}=driving(st,f,stops,weather===2),v=st.v*3.6
+ let {distance:d,limit,brakeAt}=driving(st,f,route,weather===2),v=st.v*3.6
  if(mode===1&&innerWidth>910)instruments(v,limit,d)
  txt('speed',Math.round(v));$('speed').style.color=v>limit+3?'#ff625c':'white'
- txt('limit',limit);txt('stop',names[st.next]);txt('dist',d>999?(d/1000).toFixed(2)+' km':Math.round(d)+' m')
- txt('route',(st.next)+' / 6   •   '+(f.freight?'FREIGHT STOP':'NEXT STOP'))
- $('progress').style.width=Math.min(100,100-100*d/(stops[st.next]-stops[st.next-1]))+'%'
+ txt('limit',limit);txt('stop',stations[st.next]);txt('dist',d>999?(d/1000).toFixed(2)+' km':Math.round(d)+' m')
+ txt('route',(st.next)+' / '+(route.length-1)+'   •   '+(f.freight?'FREIGHT STOP':'NEXT STOP'))
+ $('progress').style.width=Math.min(100,100-100*d/(route[st.next]-route[st.next-1]))+'%'
  txt('score',Math.round(st.score)+' PTS  ·  '+pad(st.time/60)+':'+pad(st.time%60))
  txt('power',st.lever===0?'COAST':(st.lever>0?'POWER ':'BRAKE ')+Math.abs(st.lever))
  $('lever').value=st.lever;txt('view',views[mode]+'  ›');$('cab').hidden=mode!==1
@@ -151,7 +153,7 @@ function frame(now){
  let elapsed=(now-last)*.001,dt=Math.min(1,elapsed);last=now
  if(!paused&&!finished){
  if(st){
- while(dt>0){let h=Math.min(dt,1/50);step(st,f,stops,weather===2,h);dt-=h}
+ while(dt>0){let h=Math.min(dt,1/50);step(st,f,route,weather===2,h);dt-=h}
  if(net){net.sync(st)
  if(remote){
  let predicted=remote.s+remote.v*Math.max(0,Math.min(.48,(now-remote.at)/1000))

@@ -1,12 +1,12 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>Railborne • Western Coast Railway</title>
-<link rel="icon" href="data:,"><link rel="stylesheet" href="style.css?v=3"></head>
+<link rel="icon" href="data:,"><link rel="stylesheet" href="style.css?v=4"></head>
 <body>
 <canvas id="world"></canvas>
 <div id="rain" hidden></div>
 <section id="home">
-<header><strong><svg viewBox="0 0 55 36"><path d="M1 3H33Q48 3 53 20H17L13 15H43L38 11H9ZM19 24H54L50 30H24Z"/></svg>RAILBORNE</strong><div class="row"><button id="weather">Golden hour</button><button id="guide">How to drive</button></div></header>
+<header><strong><svg viewBox="0 0 55 36"><path d="M1 3H33Q48 3 53 20H17L13 15H43L38 11H9ZM19 24H54L50 30H24Z"/></svg>RAILBORNE</strong><div class="row"><button id="service">All stops</button><button id="weather">Golden hour</button><button id="guide">How to drive</button></div></header>
 <main>
 <div class="tag"><i></i> WESTERN COAST LINE</div>
 <h1 id="title"></h1>
@@ -32,4 +32,4 @@
 <dialog id="modal"><button id="close" aria-label="Close">×</button><div id="content"></div></dialog>
 <div id="loading"><strong>RAILBORNE</strong><p id="loadmsg">Preparing the line…</p></div>
 <script>window.onerror=(m,f,l)=>{document.getElementById('loadmsg').textContent=m+' · '+l}</script>
-<script src="mqtt.min.js" defer></script><script src="peerjs.min.js" defer></script><script type="module" src="game.js?v=3"></script></body></html>
+<script src="mqtt.min.js" defer></script><script src="peerjs.min.js" defer></script><script type="module" src="game.js?v=4"></script></body></html>

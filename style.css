@@ -9,3 +9,6 @@
 @media(orientation:portrait){#instruments{display:none}}
 #cab{background:linear-gradient(113deg,#b5dfff0a 20%,transparent 32%,#c7e5ff08 68%,transparent 72%);border-left-width:3.2vw;border-right-width:3.2vw}
 
+@media(max-width:540px){header .row{gap:3px}header button{padding:8px 5px;font-size:10px}header{left:10px;right:10px;gap:3px}strong{font-size:13px}strong svg{width:22px}}
+@media(max-width:365px){header{flex-direction:column;top:2%}header .row{margin-top:6px}}
+

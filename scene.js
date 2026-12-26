@@ -1,3 +1,4 @@
+import {software} from './fallback.js'
 import * as T from './three.module.min.js'
 const pi=Math.PI, sin=Math.sin, cos=Math.cos, clamp=(x,a,b)=>Math.max(a,Math.min(b,x)), V=(...v)=>new T.Vector3(...v)
 export const stops=[0,1500,3900,7000,12200,14900,18300], names=['Sagar Central','Velas Road','Khed Valley','Ratnagiri Bay','Sindhu Port','Palm Creek','Mandovi Jn']
@@ -12,7 +13,8 @@ export const fleet=[
 ['Black','Rock','Coal freight','Electric',90,15,2100,.29,.53,0xab3d23,0xffcc54,0]
 ].map(([a,b,type,engine,max,n,m,acc,br,paint,trim,nose],id)=>({a,b,type,engine,max,n,m,acc,br,paint,trim,nose,id,freight:id===3||id===7}))
 const scene=new T.Scene(), cam=new T.PerspectiveCamera(52,1,.085,2200), canvas=document.querySelector('#world')
-const renderer=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'})
+const gpu=canvas.getContext('webgl2',{antialias:true,powerPreference:'high-performance'})
+const renderer=gpu?new T.WebGLRenderer({canvas,context:gpu,antialias:true}):software(canvas)
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap
 const sun=new T.DirectionalLight(0xffe1bc,2.15),ambient=new T.HemisphereLight(0xe1efff,0xb4a79b,1.65)
 scene.add(sun,sun.target,ambient);sun.castShadow=true
@@ -22,7 +24,7 @@ Object.assign(sun.shadow.camera,{left:-44,right:44,top:44,bottom:-44,near:.1,far
 sun.shadow.bias=-.00028;sun.shadow.normalBias=.035
 let pixel=Math.min(devicePixelRatio,phone?1.25:1.65)
 function resize(){cam.aspect=innerWidth/innerHeight;renderer.setPixelRatio(pixel);renderer.setSize(innerWidth,innerHeight,false);cam.updateProjectionMatrix()}
-addEventListener('resize',resize);resize()
+addEventListener('resize',()=>{menuDirty=true;resize()});resize()
 export function lighter(){if(pixel>.8){pixel=Math.max(.75,pixel*.8);resize()}}
 function rng(seed){let x=seed|0;return ()=>((x=Math.imul(1664525,x)+1013904223|0)>>>0)/4294967296}
 function texture(w,h,fn){let c=document.createElement('canvas');c.width=w;c.height=h;fn(c.getContext('2d'),w,h);let t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return t}
@@ -66,7 +68,7 @@ function lamp(root,x,y,z,size){let s=new T.Sprite(glow);s.position.set(x,y,z);s.
 function shell(B,f,head,body,trim){
  let l=head?f.nose:0, rows=l?[[0,.23,1.15,1.48],[.035,.5,.95,1.7],[.12,.74,.67,1.94],[.28,.9,.55,2.21],[.46,.96,.54,2.51],[.63,.985,.54,3.04],[.8,1,.54,3.61],[.91,1,.54,3.88],[1,1,.54,4.02]]:[[0,.96,1,3.88],[.22,1,1,4.02]]
  let rings=rows.map(([t,w,b,y])=>[-9.88+t*(l||1),w,b,y]);rings.push([9.85,1,l?.54:1,4.02])
- let a=[[-1,0],[-.97,.02],[-.88,.05],[-.68,.09],[-.53,.13],[-.49,.16],[-.49,.2],[-.49,.22],[-.44,.29],[-.33,.36],[-.17,.39],[0,.4]]
+ 
  // A rounded rectangular perimeter, with a narrow waist stripe and a wraparound windshield.
  let side=[[-1,0],[-1,.12],[-1,.21],[-1,.27],[-1,.29],[-1,.48],[-1,.86],[-.975,.92],[-.9,.97],[-.76,.995],[-.53,1],[0,1]]
  side[0]=[-.81,0];let shape=[...side,...side.slice(0,-1).reverse().map(([x,y])=>[-x,y])];shape.push(side[0])
@@ -92,7 +94,7 @@ function vehicle(f,k){
  let kind=f.id+'-'+(head?'lead':tail?'tail':goods?k%4:k%2)
  if(templates.has(kind))return templates.get(kind).clone()
  let b=new Build(),box=b.box.bind(b),body=!cab&&f.id===2?0xcb2827:f.paint,accent=f.trim
- box(dark,0,.91,0,2.8,.38,19.65);box(steel,0,.98,0,.42,.34,20.3)
+ let taper=cab&&f.nose?Math.max(1.25,f.nose*.65):0;box(dark,0,.91,taper/2,2.8,.38,19.65-taper);box(steel,0,.98,taper/2,.42,.34,20.3-taper)
  for(let j of [-1,1]){
  let z=j*6.65;box(black,0,.63,z,2.18,.49,3.65)
  for(let s of [-1,1]){
@@ -137,10 +139,14 @@ function vehicle(f,k){
  let start=cab?-9.86+f.nose+1.15:-8.72
  for(let s of [-1,1]){
  if(cab){
- let z=-9.88+f.nose*.18
- b.add(ball,dark,s*1.015,1.72,z,.63,.32,.58,enamel)
- b.add(ball,tail?0xff1616:0xfff4d6,s*1.015,1.742,z-.13,.51,.18,.39,bright)
- if(!tail)lamp(b.root,s*1.015,1.75,z-.36,1.13)
+ if(f.nose>2){
+ b.rod(dark,s*.69,2.64,-9.9+f.nose*.49,s*.27,3.25,-9.9+f.nose*.69,.045)
+ b.rod(dark,s*.19,3.13,-9.92+f.nose*.66,s*.88,3.13,-9.92+f.nose*.66,.026)
+ }
+ let z=-9.88+f.nose*.155
+ b.add(ball,dark,s*1.022,1.65,z,.585,.32,.76,enamel)
+ b.add(ball,tail?0xff1616:0xfff4d6,s*1.043,1.675,z-.14,.5,.15,.62,bright)
+ if(!tail)lamp(b.root,s*1.08,1.69,z-.43,1.13)
  box(win,s*1.585,3.04,-9.76+f.nose,.05,.91,1.04,glass)
  for(let i=0;i<3;i++)box(accent,s*1.595,1.92,-9.71+f.nose+i*.26,.032,.56,.13,enamel,-.4)
  }
@@ -192,8 +198,8 @@ gl_FragColor=vec4(rgb,1.);
 #include <colorspace_fragment>
 }`}))
 scene.add(sky)
-let weather=0
-export function climate(i){weather=i;let [z,h,c,si,ai,den]=skies[i];sky.material.uniforms.zen.value.set(z);sky.material.uniforms.hor.value.set(h);sky.material.uniforms.mist.value=i===2?1:0;sun.color.set(c);sun.intensity=si;ambient.intensity=ai;scene.fog=new T.FogExp2(h,den);canvas.style.filter=i===2?'saturate(.72)':'contrast(1.035)'}
+let menuDirty=true,weather=0
+export function climate(i){menuDirty=true;weather=i;let [z,h,c,si,ai,den]=skies[i];sky.material.uniforms.zen.value.set(z);sky.material.uniforms.hor.value.set(h);sky.material.uniforms.mist.value=i===2?1:0;sun.color.set(c);sun.intensity=si;ambient.intensity=ai;scene.fog=new T.FogExp2(h,den);canvas.style.filter=i===2?'saturate(.72)':'contrast(1.035)'}
 climate(0)
 function grain(color,diff,stones){
  const map=texture(512,512,(g,w,h)=>{let r=rng(63);g.fillStyle=color;g.fillRect(0,0,w,h)
@@ -225,7 +231,9 @@ function segment(id){
  function beam(c,s,x,y,S,X,Y,w,mat){B.rod(c,...at(s,x,y).toArray(),...at(S,X,Y).toArray(),w,mat)}
  strip(B.root,a,end,0,26,-.32,gravel,4)
  if(!river){strip(B.root,a,end,bay?121:0,bay?286:560,-.43,grass,11)}
- if(river||bay)strip(B.root,a,end,river?0:-227,river?900:430,-8,water,26)
+ strip(B.root,a,end,0,940,-8,water,26)
+ if(!river){if(bay)for(let k=a;k<end;k+=10)block(0x74654e,k+5,-21.35,-4.53,1.42,8.52,10.65)
+ for(let k of [a,end])if(bridges.some(([l,h])=>k===l||k===h))block(0x686247,k,bay?121:0,-4.37,bay?286:560,7.99,1.32)}
  let station=stops.findIndex(s=>a>=s-300&&a<=s)
  for(let x of lanes){
  for(let q of [-.84,.84]){
@@ -253,7 +261,7 @@ function segment(id){
  for(let x of lanes){block(dark,s,x+.53,6.87,.056,1.47,.076);beam(steel,s,x+.53,6.13,s,x,6,.045);block(0x995739,s,x+.53,7.27,.17,.49,.18)}
  }
  if(id%3===0)for(let t of [-1,1]){
- let x=t*2.33,s=a+36
+ let x=t*2.04,s=a+36
  block(steel,s,x,1.83,.115,4.24,.115);block(black,s,x,3.7,.48,1.5,.29)
  for(let k=0;k<3;k++){let green=station<0||a===stops[station];let v=at(s-.17,x,3.28+.42*k);B.add(cyl,k===(green?0:1)?green?0x3aff86:0xffa518:0x321c19,...v.toArray(),.295,.088,.295,bright,pi/2,yaw(s))
  block(black,s-.19,x,3.46+.42*k,.41,.055,.44)}
@@ -313,19 +321,34 @@ function segment(id){
  temp.position.copy(at(s,x,h/2-.55));temp.rotation.set(0,r()*pi,0);temp.scale.set(h*.81,h,1);temp.updateMatrix();grove.setMatrixAt(i,temp.matrix)}
  grove.castShadow=true;B.root.add(grove)}
  }}
- for(let t of [-1,1])for(let i=0;i<3;i++){
- let x=t*(bay&&t===-1||river?380+r()*320:148+r()*320),h=38+r()*157
- B.add(ball,0x577358,...at(a+r()*100,x,-17).toArray(),230+r()*170,h*2,284,solid,0,0,(r()-.5)*.38)}
+ // Continuous ridgelines outside the right of way.
+ for(let t of [-1,1]){
+ let verts=[],idx=[],colors=[],n=13
+ for(let i=0;i<=10;i++){
+ let s=a+i*10
+ for(let j=0;j<n;j++){
+ let x=62+j*34,y=-2+Math.min(1,j*.39)*(25+j*4+17*sin(s/81+j*.58)+14*cos(s/139-j*.59)+3*sin(s/15+j)+6*sin(s/31-j))
+ let offshore=(t<0&&((s>=4000&&s<=5800)||(s>=7300&&s<=9800)||(s>=15900&&s<=17400)))||bridges.some(([a,b])=>s>=a&&s<=b)
+ if(offshore){x+=115;y-=9}
+ if(!j)y=-14
+ let v=at(s,t*x,y);verts.push(v.x,v.y,v.z)
+ let c=new T.Color(0x526546).multiplyScalar(.75+.18*sin(s*.021+j)+r()*.15)
+ colors.push(c.r,c.g,c.b)
+ if(i*j){let k=i*n+j;if(t<0)idx.push(k-n-1,k-1,k,k-n-1,k,k-n);else idx.push(k-n-1,k,k-1,k-n-1,k-n,k)}
+ }}
+ let geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(verts,3));geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));geo.setIndex(idx);geo.computeVertexNormals()
+ let m=new T.Mesh(geo,solid);B.root.add(m)
+ }
  let root=B.finish();scene.add(root);return root
 }
 const concrete=new T.MeshLambertMaterial({color:0xa79d90}),chunks=new Map()
 function stream(s){let k=Math.floor(s/100)
- for(let i=k-8;i<=k+9;i++)if(!chunks.has(i))chunks.set(i,segment(i))
- for(let [i,obj] of chunks)if(i<k-8||i>k+9){scene.remove(obj);obj.traverse(m=>{if(m.isInstancedMesh)m.dispose();if(m.geometry&&m.geometry!==plane&&m.geometry!==cube)m.geometry.dispose()});chunks.delete(i)}
+ for(let i=k-(gpu?8:5);i<=k+(gpu?9:5);i++)if(!chunks.has(i))chunks.set(i,segment(i))
+ for(let [i,obj] of chunks)if(i<k-(gpu?8:5)||i>k+(gpu?9:5)){scene.remove(obj);obj.traverse(m=>{if(m.isInstancedMesh)m.dispose();if(m.geometry&&m.geometry!==plane&&m.geometry!==cube)m.geometry.dispose()});chunks.delete(i)}
 }
 
 let player,friend,traffic=new Map(),trackPoint=null,lastView=-1
-export function select(id){player?.remove();player=new Train(fleet[id]);trackPoint=null}
+export function select(id){menuDirty=true;player?.remove();player=new Train(fleet[id]);trackPoint=null}
 export function schedule(dir){
  const points=dir===1?[-2100,...stops,21100]:[21100,...stops.slice().reverse().map(x=>x-190),-2100]
  let legs=[],time=0
@@ -346,14 +369,16 @@ canvas.ondblclick=()=>{look=tilt=0;zoom=1}
 export const views=['Chase','Cab','Trackside','Drone','Front']
 export function render(state,other,mode,t){
  let home=!state,s=home?-530:state.s,lane=state?.lane??-4.45
+ if(!gpu&&home&&!menuDirty)return 0
+ menuDirty=!home
  stream(s);player.move(s,lane,1,state?.open||0)
  if(other&&Math.abs(other.s-s)<1020){if(friend?.f.id!==other.id){friend?.remove();friend=new Train(fleet[other.id])}
  friend.move(other.s,-lane,1,other.open)}else if(friend)friend.root.visible=false
  let nearby=0,active=new Set()
- if(!home)for(let i=0;i<2;i++)for(let j=-6;j<25;j++){
- let dir=i?-1:1,k=i*100+j,train=sched[i](state.time+(i?735:62)+j*137)
+ if(!home)for(let i=0;i<2;i++)for(let j=-18;j<25;j++){
+ let dir=i?-1:1,k=i*100+j,train=sched[i]((state.time%1644)+(i?768:102)+j*137)
  if(!train||Math.abs(train.s-s)>1050)continue
- let f=fleet[[1,4,2,6,5,0][(j+6+i)%6]]
+ let f=fleet[[1,4,2,6,5,0][(j+18+i)%6]]
  if(!traffic.has(k))traffic.set(k,new Train(f))
  active.add(k);traffic.get(k).move(train.s,i?-10:10,dir,train.open)
  let delta=(train.s-s)*dir;nearby=Math.max(nearby,clamp(1-Math.max(-delta,delta-f.n*20)/106,0,1)*Math.min(1,Math.abs(state.v-dir*train.v)/34))}
@@ -362,10 +387,10 @@ export function render(state,other,mode,t){
  let eye,focus,fov=55,portrait=cam.aspect<1
  let v=state?.v||0,bob=.012*sin(t*19)*Math.min(1,v*.065)
  if(home){
- let d=portrait?1.5/cam.aspect:1
- eye=at(s+7.1*d,lane-(7+.32*sin(t*.24))*d,2.24+.36*sin(t*.19))
- focus=at(s-(portrait?3.8:.4),lane+(portrait?0:3.65),portrait?2-5.2*d:1.5)
- fov=portrait?48:39
+ let d=portrait?1.07/cam.aspect:1
+ eye=at(s+10.35*d,lane-(6.7+.32*sin(t*.24))*d,2.24+.36*sin(t*.19))
+ focus=at(s-(portrait?3.8:1.5),lane+(portrait?0:1.45),portrait?2-2.58*d:1.5)
+ fov=portrait?45:36
  }else if(mode===1){
  eye=at(s+.31,lane-.33,3.21+bob);focus=at(s+60,lane-60*Math.sin(clamp(look,-1.43,1.43)),2.45-tilt*28);fov=67*clamp(zoom,.7,1.22)
  }else if(mode===2){
@@ -373,9 +398,9 @@ export function render(state,other,mode,t){
  eye=at(trackPoint,lane-Math.sign(lane)*3.34,2.64)
  focus=at(s-7,lane,2.36);fov=clamp(70-Math.abs(trackPoint-s)*.48,20,69)*zoom
  }else{
- let front=mode===4,drone=mode===3&&!underground(s),angle=(front?2.57:drone?1.14:.22)+look
+ let front=mode===4,drone=mode===3&&!underground(s),angle=(front?2.57:drone?1.14:-.18)+look
  let length=(drone?49:front?16:23)*zoom,base=s-(drone?38:front?4:0)
- eye=at(base-length*cos(angle),lane-Math.sign(lane)*length*sin(angle),clamp((drone?18:front?4.9:7.05)+tilt*length,1.6,underground(s)?7.52:75)+bob)
+ eye=at(base-length*cos(angle),lane-Math.sign(lane)*length*sin(angle),clamp((drone?18:front?4.9:6.3)+tilt*length,1.6,underground(s)?7.52:75)+bob)
  focus=at(base+(front?-2:drone?0:16),lane,front?2:1.58)
  }
  cam.position.copy(eye);cam.lookAt(focus);cam.fov=fov;cam.updateProjectionMatrix()

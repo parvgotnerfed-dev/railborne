@@ -14,6 +14,6 @@ Select a train and choose Multiplayer. Create a room and share the link or code.
 
 ## Local play
 
-Serve this directory with a static HTTP server such as `python3 -m http.server 8080` and visit localhost on that port. Use a browser with WebGL 2. No build or account required.
+Serve this directory with a static HTTP server such as `python3 -m http.server 8080` and visit localhost on that port. WebGL 2 is recommended. A lower-detail CPU renderer starts automatically if it is unavailable. No build or account required.
 
 Third-party libraries and license notices are in NOTICE.txt. The generated sound effects are included as MP3s.

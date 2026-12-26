@@ -1,4 +1,4 @@
-import {fleet,stops,names,render,select,climate,views,underground,lighter} from './scene.js'
+import {fleet,stops,names,render,select,climate,views,underground,lighter} from './scene.js?v=2'
 import {room} from './net.js'
 import {create,step,doors,driving} from './physics.js'
 import * as audio from './sound.js'
